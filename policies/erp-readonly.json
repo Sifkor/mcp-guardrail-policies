@@ -1,0 +1,75 @@
+{
+  "policy_version": "1.0",
+  "role": "accounting_assistant",
+  "default_action": "deny",
+  "audit": {
+    "log_denied": true,
+    "log_allowed": true,
+    "hash_chain": "sha256",
+    "redact_pii_in_logs": true
+  },
+  "allowed_tools": {
+    "erp_get_invoice": {
+      "description": "Read a single invoice record by exact ID.",
+      "require_human_approval": false,
+      "max_calls_per_minute": 20,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["invoice_id"],
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "pattern": "^INV-[0-9]{4}-[0-9]{6}$"
+          }
+        }
+      }
+    },
+    "erp_search_invoices": {
+      "description": "Bounded read-only invoice lookup by date range.",
+      "require_human_approval": false,
+      "max_calls_per_minute": 10,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date_from", "date_to", "limit"],
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "date_to": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        }
+      }
+    },
+    "erp_draft_credit_note": {
+      "description": "State-changing draft creation gated behind explicit user confirmation.",
+      "require_human_approval": true,
+      "max_calls_per_minute": 5,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["invoice_id", "reason"],
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "pattern": "^INV-[0-9]{4}-[0-9]{6}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 240
+          }
+        }
+      }
+    }
+  }
+}
