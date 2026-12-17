@@ -1,31 +1,26 @@
 # mcp-guardrail-policies
 
-Reference policy files, strict JSON Schema rules, and a hardened Docker Compose profile for running Model Context Protocol (MCP) servers inside corporate EU networks.
+Example policy configs and a locked-down Docker Compose profile for running MCP servers on internal networks.
 
-This repository contains configuration templates, not a runtime product. They accompany the architecture note on [Securing MCP Servers and Internal AI Agents](https://sifkor.eu/notes/mcp-server-guardrails.html).
+These are static config templates, not a proxy binary. Full write-up: https://sifkor.eu/notes/mcp-server-guardrails.html
 
-## Why this exists
+## Files
 
-Connecting an internal LLM directly to an MCP server with broad ERP or database credentials turns indirect prompt injection (for example, hidden instructions inside a supplier PDF or email) into arbitrary tool execution. System prompts do not stop this. Policy checks have to sit in deterministic code outside the model.
+- `policies/erp-readonly.json`: default-deny tool allowlist with `additionalProperties: false`, regex checks on IDs, rate limits, and a manual approval flag for writes.
+- `docker/mcp-sandbox.compose.yml`: non-root container (`10001:10001`), `read_only: true`, `cap_drop: ALL`, `no-new-privileges`, and an `internal: true` bridge network with no internet route.
 
-## What is in this repo
+## Basic rules
 
-- `policies/erp-readonly.json` — default-deny tool allowlist with strict parameter regexes, `additionalProperties: false`, rate limits, and a human-approval flag for state-changing calls.
-- `docker/mcp-sandbox.compose.yml` — hardened container profile with read-only root filesystem, dropped Linux capabilities (`cap_drop: ALL`), non-root user, and an internal-only Docker network with no internet egress.
+1. Filter `tools/list` in front of the model. Do not expose raw third-party MCP tool lists to an LLM.
+2. Enforce argument schemas and row limits outside the prompt.
+3. Isolate each MCP server with its own read-only DB/API user and block outbound internet from the container.
+4. Log every allowed and denied tool call outside the MCP container (local append-only JSONL).
 
-## Minimum production baseline
+## Related notes
 
-1. Do not forward `tools/list` directly from third-party MCP servers; expose only explicitly approved tool names per user role.
-2. Validate every tool argument against a strict JSON Schema before execution.
-3. Run each MCP server in its own non-root container with outbound internet blocked at the firewall.
-4. Write every allowed and denied call to a local append-only audit log (JSONL with SHA-256 hash chaining) for NIS2 and EU AI Act traceability.
+- https://sifkor.eu/notes/mcp-server-guardrails.html
+- https://sifkor.eu/notes/on-premise-document-ai-gdpr.html
+- https://sifkor.eu/notes/local-pii-sanitization-before-llm.html
+- https://sifkor.eu/notes/shadow-ai-egress-controls-nis2.html
 
-## Maintainer
-
-Maintained by [Sifkor](https://sifkor.eu/) — on-premise AI infrastructure, local PII sanitization, and egress controls for European networks.
-
-Full technical notes:
-- [Securing MCP Servers & Internal Agents](https://sifkor.eu/notes/mcp-server-guardrails.html)
-- [On-Premise Document AI & GDPR Art. 9](https://sifkor.eu/notes/on-premise-document-ai-gdpr.html)
-- [Local PII & File Metadata Sanitization](https://sifkor.eu/notes/local-pii-sanitization-before-llm.html)
-- [Shadow AI & Egress Controls for NIS2](https://sifkor.eu/notes/shadow-ai-egress-controls-nis2.html)
+Maintained by [Sifkor](https://sifkor.eu/).
