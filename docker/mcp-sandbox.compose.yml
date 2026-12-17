@@ -1,0 +1,26 @@
+services:
+  mcp-erp-server:
+    image: registry.internal.local/mcp-erp-server:1.0.0
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 1.0
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    environment:
+      - MCP_MODE=stdio-proxy
+      - ERP_DB_HOST=erp-ro-replica.internal.local
+      - ERP_DB_PORT=5432
+    networks:
+      - mcp_internal
+    restart: unless-stopped
+
+networks:
+  mcp_internal:
+    driver: bridge
+    internal: true
